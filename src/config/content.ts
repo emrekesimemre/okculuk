@@ -1,0 +1,28 @@
+export const sections = {
+  medals: { tag: "Başarılarımız", title: "Madalya vitrini" },
+  coaches: { tag: "Ekibimiz", title: "Antrenörler" },
+  journey: { tag: "Kayıttan lisansa", title: "Sporcu yolculuğu" },
+  faq: { tag: "Veliler için", title: "Sık sorulan sorular" },
+  gallery: { tag: "Galeri", title: "Kulüpten kareler" },
+  groups: { tag: "Yaş grupları", title: "Hangi gruptasın?" },
+  bows: { tag: "İki disiplin", title: "Yayını seç" },
+  lab: { tag: "Mesafe rehberi", title: "Hedefi tanı" },
+  schedule: { tag: "Antrenman saatleri", title: "Haftalık program" },
+  contact: { tag: "İletişim", title: "İlk atışını planla" },
+};
+export const copy = {
+  find: "Grubunu bul",
+  findDescription: "Doğum yılına ve yay tercihine göre önerini gör.",
+  equipment: "İlk ders çantası",
+  equipmentNote: "Yay ve ok bizden. Yanına alacaklarını işaretle.",
+  finderAction: "WhatsApp ile deneme dersi",
+  finderHint: "Grubun, hedef mesafen ve haftalık derslerin burada görünecek.",
+  comparison: "Üçlü düzen burada karşılaştırma amaçlıdır.",
+  hours: "Çalışma saatleri",
+  contactNote: "Bilgilerini doldur, mesajını WhatsApp’ta kontrol edip gönder.",
+  privacyNote: "Bağlantıyı açtığında bilgiler WhatsApp’a aktarılır.",
+  programs: "Programları Keşfet",
+  flightHint: "Atış için kaydır",
+  trial: "Deneme Dersi",
+  demo: " · Demo site. Kişiler, iletişim bilgileri ve madalya sayıları temsilidir.",
+};
