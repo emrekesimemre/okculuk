@@ -11,6 +11,7 @@ export const sections = {
   contact: { tag: "İletişim", title: "İlk atışını planla" },
 };
 export const copy = {
+  closing: "İlk okunu bizimle at.",
   find: "Grubunu bul",
   findDescription: "Doğum yılına ve yay tercihine göre önerini gör.",
   equipment: "İlk ders çantası",

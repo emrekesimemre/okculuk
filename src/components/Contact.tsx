@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { club, whatsapp } from "@/config/club";
 import { choices, times, minAge, maxAge } from "@/config/programs";
-import { Heading } from "./ui";
+import { CTA, Heading } from "./ui";
 export function Contact({ full = false }: { full?: boolean }) {
   const [name, setName] = useState("");
   const [year, setYear] = useState("");
@@ -178,6 +178,20 @@ export function Contact({ full = false }: { full?: boolean }) {
           )}
         </form>
       </div>
+      {!full && (
+        <div className="closing-wrap wrap">
+          <section className="closing rings">
+            <h2>{copy.closing}</h2>
+            <div className="closing-actions">
+              <CTA />
+              <a href={whatsapp()}>
+                <MessageCircle size={20} aria-hidden />
+                WhatsApp
+              </a>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

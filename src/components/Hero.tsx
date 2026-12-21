@@ -26,7 +26,7 @@ export function Counter({ value }: { value: number }) {
   const reduce = useReducedMotion();
   return (
     <motion.span
-      viewport={{ once: true }}
+      viewport={{ once: true, amount: "some" }}
       whileInView={{ opacity: 1 }}
       onViewportEnter={() => {
         if (!reduce)
@@ -45,10 +45,23 @@ export function Hero() {
   const { tag, title, description, slides } = club.hero;
   const [i, set] = useState(0);
   return (
-    <section className="hero wash rings">
+    <section className="hero wash">
       <div className="wrap relative">
         <div className="hero-main">
           <div className="hero-frame">
+            <svg
+              className="hero-orbits"
+              aria-hidden="true"
+              viewBox="-440 -440 880 880"
+              fill="none"
+              stroke="currentColor"
+            >
+              {[285, 330, 378, 430].map((radius) => (
+                <circle key={radius} r={radius} />
+              ))}
+              <circle r="304" strokeWidth="5" strokeDasharray="1 15" />
+              <path d="M-389 0h22M367 0h22M0-389v22M0 367v22" strokeWidth="2" />
+            </svg>
             <AnimatePresence initial={false}>
               <motion.div
                 key={slides[i]}

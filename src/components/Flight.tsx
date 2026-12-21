@@ -100,26 +100,20 @@ function Arrow({ p }: { p: MotionValue<number> }) {
     [release, 0.42, 0.66, arrival],
     [0, 0.85, 0.7, 0],
   );
-  const pathLength = useTransform(p, [release, 0.52], [0, 1]);
+  const trailScale = useTransform(p, [release, 0.52], [0, 1]);
   return (
     <g fill="var(--ink)">
       <motion.g
         data-trail=""
-        style={{ opacity: trail }}
+        style={{ opacity: trail, scaleX: trailScale, originX: 1 }}
         strokeLinecap="round"
         fill="none"
       >
-        <motion.path
-          d="M-201 0 h-70"
-          stroke="var(--marker)"
-          strokeWidth="1.8"
-          style={{ pathLength }}
-        />
-        <motion.path
+        <path d="M-201 0 h-70" stroke="var(--marker)" strokeWidth="1.8" />
+        <path
           d="M-212 -5 h-33 M-204 5 h-23"
           stroke="var(--brand-bright)"
           strokeWidth="1.3"
-          style={{ pathLength }}
         />
       </motion.g>
       <path

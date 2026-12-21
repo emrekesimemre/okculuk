@@ -2,11 +2,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { club, pages, type Route } from "@/config/club";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-export function Brand() {
+export function Brand({
+  onNavigate,
+}: Pick<ComponentProps<typeof Link>, "onNavigate">) {
   return (
-    <Link className="brand" aria-label={club.name + " ana sayfa"} href="/">
+    <Link
+      className="brand"
+      aria-label={club.name + " ana sayfa"}
+      href="/"
+      onNavigate={onNavigate}
+    >
       {club.logo ? (
         <Image src={club.logo} alt="" width={50} height={50} />
       ) : (

@@ -1,13 +1,84 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import axe from "axe-core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnnouncementBar } from "../src/components/AnnouncementBar";
+import { ClubMedia } from "../src/components/Media";
 import {
   club,
   seasonAnnouncement,
   type AnnouncementConfig,
 } from "../src/config/club";
+
+async function checkContrast(page: Page) {
+  await page.addScriptTag({ content: axe.source });
+  const violations = await page.evaluate(async () => {
+    const result = await (window as unknown as { axe: typeof axe }).axe.run(
+      document,
+      { runOnly: ["color-contrast"] },
+    );
+    return result.violations.flatMap((v) =>
+      v.nodes.map((n) => [n.target, n.failureSummary]),
+    );
+  });
+  expect.soft(violations, page.url()).toEqual([]);
+}
+
+test("Hero başlığı ve eylemleri JavaScript beklemeden görünür", async ({
+  browser,
+  baseURL,
+}, info) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    baseURL,
+    viewport: info.project.use.viewport,
+  });
+  try {
+    await page.goto("/");
+    for (const el of await page
+      .locator(".hero-copy h1,.hero-copy .btn")
+      .all()) {
+      await expect(el).toBeVisible();
+      await expect(el).toBeInViewport();
+      await expect(el).toHaveCSS("opacity", "1");
+    }
+    await expect(
+      page
+        .locator(".hero-copy")
+        .locator("xpath=ancestor::*[contains(@class, 'enter')]"),
+    ).toHaveCount(0);
+  } finally {
+    await page.close();
+  }
+});
+
+test("Üst logo ana sayfanın başına döner", async ({ page }) => {
+  const logo = page.locator("header .brand");
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await page.goto("/iletisim#ders-formu");
+  await expect.poll(scrollY).toBeGreaterThan(0);
+  await logo.click();
+  await expect(page).toHaveURL("/");
+  await expect.poll(scrollY).toBe(0);
+
+  await page.evaluate(() => {
+    location.hash = "deneme";
+  });
+  await expect.poll(scrollY).toBeGreaterThan(500);
+  const start = await scrollY();
+  await logo.click();
+  await expect(page).toHaveURL("/");
+  await page.waitForTimeout(100);
+  const middle = await scrollY();
+  expect(middle).toBeGreaterThan(0);
+  expect(middle).toBeLessThan(start);
+  await expect.poll(scrollY).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => window.scrollTo(0, 850));
+  await logo.press("Enter");
+  expect(await scrollY()).toBe(0);
+});
 
 test("Duyuru modları ve dönem sınırları", () => {
   const render = (mode: AnnouncementConfig["mode"], customText = "") =>
@@ -82,6 +153,53 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const mobile = info.project.name === "mobile";
+  const checkGrid = async () => {
+    if (mobile) return;
+    const layout = await page.locator(".gallery").evaluate((grid) => {
+      const cards = Array.from(grid.children, (item) =>
+        item.getBoundingClientRect(),
+      );
+      return {
+        first: cards[0].bottom,
+        stack: cards[3].bottom,
+        last: cards.at(-1)!.bottom,
+        expected: (cards[4] ?? cards[0]).bottom,
+      };
+    });
+    expect(layout.stack).toBeCloseTo(layout.first, 0);
+    expect(layout.last).toBeCloseTo(layout.expected, 0);
+  };
+  const capture = async (
+    selector: string,
+    name: string,
+    offset = mobile ? 120 : 116,
+  ) => {
+    const section = page.locator(selector);
+    await section.evaluate(
+      (el, top) => scrollBy(0, el.getBoundingClientRect().top - top),
+      offset,
+    );
+    await expect
+      .poll(() =>
+        section
+          .locator("img")
+          .evaluateAll((images) =>
+            images.every(
+              (el) =>
+                (el as HTMLImageElement).complete &&
+                (el as HTMLImageElement).naturalWidth > 0,
+            ),
+          ),
+      )
+      .toBe(true);
+    await page.waitForTimeout(name === "madalyalar" ? 1100 : 520);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBe(0);
+    await screen(name);
+  };
   const sitemap = await page.request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const locations = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)];
@@ -101,6 +219,7 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
     ).toBe(0);
     if (route === "/") await page.waitForTimeout(650);
     await screen(route.slice(1) || "hero");
+    if (route !== "/") await checkContrast(page);
     if (missing.includes(route)) {
       await expect(page.locator("h1")).toHaveText("Hedefi biraz kaçırdık");
     } else {
@@ -239,12 +358,57 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
       await button("70m (Klasik)").click();
       await button("10 Halkalı").click();
       await expect(page.locator(".target svg text")).toHaveCount(1);
+      await capture(".showcase > div:first-child", "madalyalar");
+      await capture(".showcase > div:last-child", "antrenorler");
+      for (const portrait of await page.locator(".portrait").all()) {
+        const box = await portrait.boundingBox();
+        expect(box!.width / box!.height).toBeCloseTo(0.8, 2);
+      }
+      await capture("section:has(.journey) .wrap .section-heading", "kayit");
+      const nodes = page.locator(".step-number span");
+      await expect(nodes.first()).toHaveCSS("opacity", "1");
+      await capture(
+        "section:has(.gallery.preview) > .section-heading",
+        "onizleme",
+        mobile ? 100 : 116,
+      );
+      await checkGrid();
+      await expect(nodes.last()).toHaveCSS("opacity", "1");
+      await capture(".closing", "kapanis", mobile ? 178 : 245);
+      await expect(page.locator(".closing .btn")).toHaveAttribute(
+        "href",
+        "/iletisim#ders-formu",
+      );
+      await expect(page.locator(".closing a:last-child")).toHaveAttribute(
+        "href",
+        /^https:\/\/wa.me\//,
+      );
     }
     if (route === "/programlar") {
       await button("Açık Hava").click();
       await expect(page.getByText("Cumartesi · 10.00")).toBeVisible();
     }
     if (route === "/galeri") {
+      await capture(".gallery", "galeri-grid");
+      await checkGrid();
+      await button("İlk derste yay tutuşu").focus();
+      await expect(page.locator(".photo-caption").first()).toHaveCSS(
+        "opacity",
+        "1",
+      );
+      await button("İlk derste yay tutuşu").press("Enter");
+      await expect(button("Kapat")).toBeFocused();
+      await page.waitForTimeout(350);
+      await screen("lightbox");
+      await button("Sonraki").focus();
+      await page.keyboard.press("Enter");
+      await expect(button("Sonraki")).toBeFocused();
+      await expect(page.getByRole("dialog")).toContainText(
+        "Merkezde buluşan oklar",
+      );
+      await button("Kapat").click();
+      await expect(page.getByRole("dialog")).not.toBeVisible();
+      await expect(button("İlk derste yay tutuşu")).toBeFocused();
       await button("Salon").click();
       await button("İlk derste yay tutuşu").click();
       await page.keyboard.press("ArrowRight");
@@ -253,6 +417,19 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
       await expect(page.getByRole("dialog")).toContainText("İlk derste");
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).not.toBeVisible();
+      for (const filter of ["Açık Hava", "Turnuva", "Tümü"]) {
+        await button(filter).click();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+        ).toBe(0);
+      }
+      const fallback = renderToStaticMarkup(
+        createElement(ClubMedia, { id: "eksik", alt: "Galeri görseli" }),
+      );
+      expect(fallback).not.toContain("<img");
+      expect(fallback).toContain("fallback");
     }
     ids.set(
       route,
@@ -307,17 +484,11 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
 test("Açık tema metin kontrastı", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.addScriptTag({ content: axe.source });
-  const violations = await page.evaluate(async () => {
-    const result = await (window as unknown as { axe: typeof axe }).axe.run(
-      document,
-      { runOnly: ["color-contrast"] },
-    );
-    return result.violations.flatMap((v) =>
-      v.nodes.map((n) => [n.target, n.failureSummary]),
-    );
-  });
-  expect.soft(violations).toEqual([]);
+  await checkContrast(page);
+  await expect(page.locator(".hero-orbits")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   // Gradient backgrounds are often skipped by automated contrast checkers.
   const ratios = await page.evaluate(() => {
     const rgb = (selector: string, prop = "color") =>
@@ -347,7 +518,13 @@ test("Açık tema metin kontrastı", async ({ page }) => {
     );
     const ratio = (selector: string, bg = darkest) =>
       (luma(bg) + 0.05) / (luma(rgb(selector)) + 0.05);
+    const closing = surface("--closing-end").map((c) => 0.89 * c + 0.11 * 255);
     return {
+      closing: 1 / ratio(".closing h2", closing),
+      whatsapp: 1 / ratio(".closing-actions a:last-child", closing),
+      trial: ratio(".closing .btn", rgb(".closing .btn", "background-color")),
+      step: ratio(".step-number", surface("--brand-accent")),
+      medal: ratio(".medals strong"),
       title: ratio(".hero h1"),
       emphasis: ratio(".hero em"),
       description: ratio(".hero-copy p"),

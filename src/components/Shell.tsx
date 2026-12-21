@@ -3,6 +3,7 @@ import { copy } from "@/config/content";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
+  animate,
   AnimatePresence,
   motion,
   MotionConfig,
@@ -42,6 +43,38 @@ function SiteHeader() {
   const path = usePathname();
   const [open, set] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
+  const scrollAnimation = useRef<{ stop(): void } | null>(null);
+  useEffect(() => {
+    const cancel = () => scrollAnimation.current?.stop();
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    window.addEventListener("keydown", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("keydown", cancel);
+    };
+  }, [path]);
+
+  function handleLogo(event: { preventDefault(): void }) {
+    if (path !== "/") return;
+    event.preventDefault();
+    if (window.location.hash) {
+      window.history.replaceState(null, "", "/" + window.location.search);
+    }
+    scrollAnimation.current?.stop();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    scrollAnimation.current = animate(window.scrollY, 0, {
+      duration: 0.45,
+      ease: "easeOut",
+      onUpdate: (y) => window.scrollTo(0, y),
+    });
+  }
+
   const links = nav.map((route) => (
     <Link
       key={route}
@@ -57,7 +90,7 @@ function SiteHeader() {
       <AnnouncementBar config={club.announcement} />
       <header>
         <div className="wrap flex items-center justify-between">
-          <Brand />
+          <Brand onNavigate={handleLogo} />
           <nav aria-label="Ana menü">{links}</nav>
           <CTA>{copy.trial}</CTA>
           <button
@@ -181,7 +214,7 @@ export function Shell({
         </a>
         <SiteHeader />
         <main id="icerik">
-          <div key={path} className="enter">
+          <div key={path} className={path === "/" ? undefined : "enter"}>
             {children}
           </div>
         </main>

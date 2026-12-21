@@ -1,58 +1,55 @@
 import { sections } from "@/config/content";
-import { ChevronDown, Medal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { club } from "@/config/club";
 import { Counter } from "./Hero";
 import { Heading } from "./ui";
 import { ClubMedia } from "./Media";
+import * as motion from "framer-motion/client";
+import { MedalBadge } from "./MedalBadge";
+
+const lift = {
+  initial: { y: 14 },
+  whileInView: { y: 0 },
+  viewport: { once: true, amount: "some" },
+  transition: { duration: 0.42, ease: "easeOut" },
+} as const;
+
 export function Achievements() {
   return (
-    <section className="wrap block-pad split">
+    <section className="wrap block-pad showcase">
       <div>
         <Heading {...sections.medals} />
         <div className="medals">
-          {club.medals.map(([type, n]) => (
-            <div key={type}>
-              <Medal size={38} />
-              <strong>
-                <Counter value={n} />
-              </strong>
-              {type}
-            </div>
+          {club.medals.map(([type, n], index) => (
+            <motion.div key={type} {...lift}>
+              <MedalBadge place={index} />
+              <div>
+                <strong>
+                  <Counter value={n} />
+                </strong>
+                {type}
+              </div>
+            </motion.div>
           ))}
         </div>
       </div>
       <div>
         <Heading {...sections.coaches} />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="coaches">
           {club.coaches.map((c) => (
-            <article key={c.name}>
+            <motion.article key={c.name} {...lift}>
               <div className="portrait">
                 <ClubMedia id={c.photo} alt={c.name} />
               </div>
-              <h3>{c.name}</h3>
-              <strong className="text-sm">{c.role}</strong>
-              <p className="text-sm mt-2">{c.bio}</p>
-            </article>
+              <div className="coach-info">
+                <h3>{c.name}</h3>
+                <strong>{c.role}</strong>
+                <span>{c.specialty}</span>
+                <p>{c.bio}</p>
+              </div>
+            </motion.article>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-export function Journey() {
-  return (
-    <section className="wash rings">
-      <div className="wrap block-pad">
-        <Heading {...sections.journey} />
-        <ol className="journey">
-          {club.journey.map(([name, text], i) => (
-            <li key={name}>
-              <b>0{i + 1}</b>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );
