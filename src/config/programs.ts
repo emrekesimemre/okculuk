@@ -67,7 +67,9 @@ export const distances = [
     label: "18m (Salon)",
     group: "Başlangıç ve ileri seviye",
     bow: "Klasik ve makaralı yay",
-    text: "Salonda rüzgâr etkisi olmadan duruş ve bırakış çalışılır. Üçlü hedefte her oka ayrı bir merkez düşer.",
+    text: "Salonda rüzgâr etkisi olmadan duruş ve bırakış çalışılır. Tek merkezli 10 halkalı yüzde 1–10 puanlama uygulanır.",
+    tripleText:
+      "Salonda rüzgâr etkisi olmadan çalışılır. Yarışma düzeninde her oka ayrı bir merkez düşer; 6–10 puanlama uygulanır.",
     size: "40 cm",
   },
   {
@@ -75,7 +77,9 @@ export const distances = [
     label: "30m",
     group: "Küçükler ve yıldızlar",
     bow: "Klasik ve makaralı yay",
-    text: "Açık havaya geçişte mesafe artar. Sporcu nişangâh ayarını öğrenir ve oklarını aynı bölgede toplamaya çalışır.",
+    text: "Açık havaya geçişte mesafe artar. Sporcu nişangâh ayarını öğrenir ve oklarını tek merkezin çevresinde toplamaya çalışır.",
+    tripleText:
+      "30 metrede üçlü düzeni tek merkezli hedefle karşılaştır. Her ok farklı bir merkeze yönelir ve her merkezde yalnızca 6–10 puanlık halkalar görünür.",
     size: "80 cm",
   },
   {
@@ -83,7 +87,9 @@ export const distances = [
     label: "50m (Makaralı)",
     group: "Gençler ve büyükler",
     bow: "Makaralı yay",
-    text: "Daha uzun uçuşta rüzgârın etkisi belirginleşir. Makaralı yay sporcuları küçük puan farkları için çalışır.",
+    text: "Daha uzun uçuşta rüzgârın etkisi belirginleşir. Makaralı yay sporcuları aynı merkezde sıkı gruplar oluşturmaya çalışır.",
+    tripleText:
+      "50 metrede makaralı yayla çalışılan hedefi üçlü salon düzeniyle karşılaştır. Burada her ok için ayrı bir merkez ve beş puan halkası var.",
     size: "80 cm",
   },
   {
@@ -91,7 +97,9 @@ export const distances = [
     label: "70m (Klasik)",
     group: "Gençler ve büyükler",
     bow: "Klasik yay",
-    text: "Klasik yayın olimpik mesafesinde amaç, değişen hava koşullarında aynı tekniği koruyarak merkeze ulaşmak.",
+    text: "Klasik yayın olimpik mesafesinde amaç, değişen hava koşullarında aynı tekniği koruyarak tek merkeze ulaşmak.",
+    tripleText:
+      "70 metrelik klasik yay hedefinden farklı olarak bu salon düzeninde üç ayrı merkez bulunur. Her merkeze bir ok atılır.",
     size: "122 cm",
   },
 ];

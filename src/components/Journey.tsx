@@ -5,9 +5,9 @@ import {
   motion,
   useScroll,
   useTransform,
-  useReducedMotion,
   type MotionValue,
 } from "framer-motion";
+import { useScrollMotion } from "./useScrollMotion";
 import { club } from "@/config/club";
 import { sections } from "@/config/content";
 import { Heading } from "./ui";
@@ -47,12 +47,11 @@ function Step({
 
 export function Journey() {
   const list = useRef<HTMLOListElement>(null);
-  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: list,
     offset: ["start 85%", "end 60%"],
   });
-  const progress = useTransform(scrollYProgress, (p) => (reduced ? 1 : p));
+  const progress = useScrollMotion(scrollYProgress);
   return (
     <section className="wash rings">
       <div className="wrap block-pad">

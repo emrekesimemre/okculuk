@@ -138,7 +138,7 @@ function SiteHeader() {
             </motion.div>
           )}
         </dialog>
-        <RangeProgress />
+        {path === "/" && <RangeProgress />}
       </header>
     </>
   );
@@ -173,11 +173,17 @@ function MobileCtaBar() {
   useMotionValueEvent(scrollY, "change", (value) => setPastHero(value > 320));
   const path = usePathname();
   useEffect(() => {
-    const observer = new IntersectionObserver((entries) =>
-      set(entries[0].isIntersecting),
-    );
-    const contact = document.getElementById("deneme");
-    if (contact) observer.observe(contact);
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      set(visible.size > 0);
+    });
+    document
+      .querySelectorAll("#deneme, footer")
+      .forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [path]);
   return (

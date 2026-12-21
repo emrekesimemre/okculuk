@@ -1,3 +1,4 @@
+import { distances } from "../src/config/programs";
 import { test, expect, type Page } from "@playwright/test";
 import axe from "axe-core";
 import { createElement } from "react";
@@ -144,7 +145,10 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
       console.log("Beklenen HTTP 404", url);
       return;
     }
-    if (msg.type() === "error" || /hydration|hydrated/i.test(msg.text()))
+    if (
+      ["warning", "error"].includes(msg.type()) ||
+      /hydration|hydrated/i.test(msg.text())
+    )
       errors.push(msg.text());
   });
   const screen = async (name: string) => {
@@ -152,9 +156,23 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
   };
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  const mobile = info.project.name === "mobile";
+  const mobile = !!info.project.use.isMobile;
   const checkGrid = async () => {
+    await page.mouse.move(0, 0);
+    const captions = page.locator(".photo-caption");
+    await expect
+      .poll(() =>
+        captions.evaluateAll((items) =>
+          items.every((el) => getComputedStyle(el).opacity === "0"),
+        ),
+      )
+      .toBe(true);
     if (mobile) return;
+    const second = page.locator(".gallery button").nth(1);
+    await second.hover();
+    await expect(captions.nth(1)).toHaveCSS("opacity", "1");
+    await page.mouse.move(0, 0);
+    await expect(captions.nth(1)).toHaveCSS("opacity", "0");
     const layout = await page.locator(".gallery").evaluate((grid) => {
       const cards = Array.from(grid.children, (item) =>
         item.getBoundingClientRect(),
@@ -217,6 +235,20 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
         () => document.documentElement.scrollWidth - innerWidth,
       ),
     ).toBe(0);
+    await expect(page.locator(".range")).toHaveCount(route === "/" ? 1 : 0);
+    if (mobile) {
+      const smallTargets = await page
+        .locator("a:not(.skip),button,select,textarea,input")
+        .evaluateAll((els) =>
+          els
+            .filter((el) => {
+              const box = (el.closest(".check") ?? el).getBoundingClientRect();
+              return box.width && (box.width < 40 || box.height < 40);
+            })
+            .map((el) => el.outerHTML.slice(0, 90)),
+        );
+      expect(smallTargets).toEqual([]);
+    }
     if (route === "/") await page.waitForTimeout(650);
     await screen(route.slice(1) || "hero");
     if (route !== "/") await checkContrast(page);
@@ -253,11 +285,25 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
         await expect(page.getByRole("dialog")).not.toBeVisible();
       }
       const positions: number[] = [];
+      const values = page.locator(".values");
+      const reservedHeight = await values.evaluate(
+        (el) => el.getBoundingClientRect().height,
+      );
+      expect(reservedHeight).toBeGreaterThan(0);
+      await expect(page.locator(".scroll-hint")).toHaveCSS(
+        "position",
+        "absolute",
+      );
+      await page.locator(".scroll-hint").click();
+      await expect(page.locator(".scroll-hint")).toHaveCSS("opacity", "0");
       for (const [name, progress] of [
-        ["baslangic", 0],
-        ["germe", 0.25],
-        ["orta", 0.5],
-        ["bitis", 1],
+        ["atis-00", 0],
+        ["atis-28", 0.28],
+        ["anchor", 0.34],
+        ["atis-52", 0.52],
+        ["atis-76", 0.76],
+        ["atis-80", 0.8],
+        ["atis-100", 1],
       ] as const) {
         await page
           .locator("#atis")
@@ -265,83 +311,144 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
             (el, t) =>
               scrollTo(
                 0,
-                scrollY +
-                  el.getBoundingClientRect().top +
-                  (el.clientHeight - innerHeight) * t,
+                Math.ceil(
+                  scrollY +
+                    el.getBoundingClientRect().top +
+                    (el.clientHeight - innerHeight) * t,
+                ),
               ),
             progress,
           );
-        if (progress === 1) {
-          const peaks = await page
-            .locator(".shot:visible")
-            .evaluate(async (svg) => {
-              const center =
-                svg.querySelector<SVGGraphicsElement>("[data-center]")!;
-              const ripple = svg.querySelector("[data-ripple]")!;
-              const x = () => center.getScreenCTM()!.e;
-              const xStart = x();
-              let opacity = 0,
-                travel = 0;
-              const until = performance.now() + 1150;
-              while (performance.now() < until) {
-                await new Promise(requestAnimationFrame);
-                opacity = Math.max(
-                  opacity,
-                  Number(getComputedStyle(ripple).opacity),
-                );
-                travel = Math.max(travel, Math.abs(x() - xStart));
-              }
-              return { opacity, travel };
-            });
+        const stage = page.locator(".shot:visible");
+        if (progress === 0.76) {
+          const measurement = stage.evaluate(async (svg) => {
+            const point =
+              svg.querySelector<SVGGraphicsElement>("[data-center]")!;
+            const ripple = svg.querySelector("[data-ripple]")!;
+            const shaft =
+              svg.querySelector<SVGGraphicsElement>("[data-shaft]")!;
+            const xStart = point.getScreenCTM()!.e;
+            let opacity = 0,
+              travel = 0;
+            const angles: number[] = [];
+            const until = performance.now() + 1100;
+            while (performance.now() < until) {
+              await new Promise(requestAnimationFrame);
+              const alpha = Number(getComputedStyle(ripple).opacity);
+              opacity = Math.max(opacity, alpha);
+              travel = Math.max(
+                travel,
+                Math.abs(point.getScreenCTM()!.e - xStart),
+              );
+              if (alpha > 0) angles.push(shaft.getScreenCTM()!.b);
+            }
+            return {
+              opacity,
+              travel,
+              vibration: Math.max(...angles) - Math.min(...angles),
+            };
+          });
+          await page.waitForTimeout(430);
+          await screen(name);
+          const peaks = await measurement;
           console.log("İsabet", peaks);
-          expect.soft(peaks.opacity).toBeGreaterThan(0.2);
-          expect.soft(peaks.travel).toBeGreaterThan(0.1);
-          expect.soft(peaks.travel).toBeLessThan(8);
-        } else await page.waitForTimeout(1150);
-        await screen(name);
-        const geometry = await page.locator(".shot:visible").evaluate((svg) => {
-          const point = (selector: string) => {
-            const el = svg.querySelector<SVGGraphicsElement>(selector)!;
-            return new DOMPoint(0, 0).matrixTransform(el.getScreenCTM()!);
-          };
-          const a = point("[data-tip]"),
-            b = point("[data-center]");
+          expect(peaks.opacity).toBeGreaterThan(0.2);
+          expect(peaks.travel).toBeGreaterThan(0.1);
+          expect(peaks.travel).toBeLessThan(8);
+          expect(peaks.vibration).toBeGreaterThan(0.003);
+        } else await page.waitForTimeout(950);
+        if (name !== "anchor" && progress !== 0.76) await screen(name);
+        expect(
+          await values.evaluate((el) => el.getBoundingClientRect().height),
+        ).toBe(reservedHeight);
+        const text = await values
+          .locator("h2, .grid > div")
+          .evaluateAll((els) =>
+            els.map((el) => {
+              const style = getComputedStyle(el);
+              return {
+                opacity: Number(style.opacity),
+                y: new DOMMatrix(
+                  style.transform === "none" ? undefined : style.transform,
+                ).m42,
+              };
+            }),
+          );
+        expect(text).toHaveLength(4);
+        if (progress === 0.76) {
+          expect(text[0].opacity).toBe(1);
+          expect(text[1].opacity).toBeGreaterThan(text[2].opacity);
+          expect(text[2].opacity).toBeGreaterThan(text[3].opacity);
+          expect(text[3].opacity).toBeGreaterThan(0);
+          for (const { opacity, y } of text)
+            expect(y).toBeCloseTo(8 * (1 - opacity), 2);
+        } else {
+          const expected =
+            progress >= 0.8 ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 };
+          expect(text).toEqual(Array(4).fill(expected));
+        }
+        const geometry = await stage.evaluate((svg) => {
+          const matrix = (selector: string) =>
+            svg.querySelector<SVGGraphicsElement>(selector)!.getScreenCTM()!;
+          const tip = matrix("[data-tip]");
+          const center = matrix("[data-center]");
+          const arrow = matrix("[data-shaft]");
+          const string = matrix("[data-string]");
+          const nock = new DOMPoint(-192, 0).matrixTransform(tip);
+          const notch = new DOMPoint(-98, 0).matrixTransform(string);
+          const label = svg
+            .querySelector("[data-score]")!
+            .getBoundingClientRect();
+          const alpha = (selector: string) =>
+            Number(getComputedStyle(svg.querySelector(selector)!).opacity);
           return {
-            trail: Number(
-              getComputedStyle(svg.querySelector("[data-trail]")!).opacity,
+            x: tip.e,
+            nock: nock.x,
+            gap: Math.hypot(nock.x - notch.x, nock.y - notch.y),
+            height: center.f - tip.f,
+            slope: arrow.b / arrow.a,
+            depth: tip.e - center.e,
+            centerError: Math.abs(
+              ((tip.e - center.e) * arrow.b) / arrow.a + center.f - tip.f,
             ),
-            score: Number(
-              getComputedStyle(svg.querySelector("[data-score]")!).opacity,
-            ),
-            guideTop: document.querySelector(".guide")!.getBoundingClientRect()
-              .top,
-            delta: Math.hypot(a.x - b.x, a.y - b.y),
-            tip: [a.x, a.y],
-            center: [b.x, b.y],
-            width: innerWidth,
+            trail: alpha("[data-trail]"),
+            score: alpha("[data-score]"),
+            labelFits:
+              label.right <= innerWidth &&
+              label.top >
+                document.querySelector("header")!.getBoundingClientRect()
+                  .bottom,
             overflow: document.documentElement.scrollWidth - innerWidth,
           };
         });
         console.log(info.project.name, name, geometry);
-        expect(geometry.overflow).toBe(0);
-        expect(geometry.tip[0]).toBeGreaterThan(0);
-        expect(geometry.tip[0]).toBeLessThan(geometry.width);
-        expect(Math.abs(geometry.tip[1] - geometry.center[1])).toBeLessThan(
-          0.1,
+        await expect(page.locator(".guide")).toHaveCSS(
+          "opacity",
+          progress === 0 ? "1" : "0",
         );
-        expect(geometry.guideTop).toBeGreaterThan(geometry.tip[1] + 16);
-        positions.push(geometry.tip[0]);
-        if (progress === 0.5) expect(geometry.trail).toBeGreaterThan(0.5);
-        else expect(geometry.trail).toBeLessThan(0.01);
-        expect(geometry.score).toBe(progress === 1 ? 0 : 1);
-        if (progress === 1) expect(geometry.delta).toBeLessThan(0.6);
-        else expect(geometry.delta).toBeGreaterThan(50);
+        expect(geometry.overflow).toBe(0);
+        expect(geometry.nock).toBeGreaterThan(0);
+        expect(geometry.labelFits).toBe(true);
+        if (progress < 0.36) expect(geometry.gap).toBeLessThan(1);
+        if (progress === 0.52) {
+          expect(geometry.height).toBeGreaterThan(5);
+          expect(geometry.trail).toBeGreaterThan(0.5);
+          expect(geometry.gap).toBeGreaterThan(20);
+        } else expect(geometry.trail).toBeLessThan(0.01);
+        if (progress >= 0.68) {
+          expect(geometry.score).toBe(1);
+          expect(geometry.slope).toBeGreaterThan(0);
+          expect(geometry.depth).toBeGreaterThan(5);
+          expect(geometry.centerError).toBeLessThan(0.5);
+        } else expect(geometry.score).toBe(0);
+        positions.push(geometry.x);
       }
-      const [start, draw, middle, end] = positions;
+      const [start, draw, hold, middle, hit, , end] = positions;
       expect(draw).toBeLessThan(start);
+      expect(Math.abs(draw - hold)).toBeLessThan(0.5);
       expect(middle).toBeGreaterThan(start);
       expect(end).toBeGreaterThan(middle);
-      await expect(page.locator(".values")).toHaveCSS("opacity", "1");
+      expect(Math.abs(end - hit)).toBeLessThan(0.5);
       const finder = page.locator(".panel.soft");
       await finder.getByLabel("Doğum yılı").fill("2016");
       await finder.getByLabel("Yay tercihi").selectOption("Klasik Yay");
@@ -351,13 +458,23 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
           (await finder.getByRole("link").getAttribute("href"))!,
         ),
       ).toContain("Klasik Yay");
-      await button("50m (Makaralı)").click();
-      await button("3'lü Hedef").click();
-      await expect(page.getByText("50 metre", { exact: true })).toBeVisible();
-      await expect(page.locator(".target svg text")).toHaveCount(3);
-      await button("70m (Klasik)").click();
-      await button("10 Halkalı").click();
-      await expect(page.locator(".target svg text")).toHaveCount(1);
+      await capture(".panel.soft", "grup-bulucu");
+      await capture("section:has(.lab) .section-heading", "hedefi-tani");
+      for (const option of distances) {
+        await button(option.label).click();
+        const description = page.locator(".lab h3 + p");
+        await button("10 Halkalı").click();
+        await expect(description).toHaveText(option.text);
+        await expect(page.locator(".target svg text")).toHaveCount(1);
+        if (option.m === 18)
+          await capture(".target", "hedef-tek", mobile ? 100 : 230);
+        await button("3'lü Hedef").click();
+        await expect(description).toHaveText(option.tripleText);
+        expect(option.tripleText).not.toBe(option.text);
+        await expect(page.locator(".target svg text")).toHaveCount(3);
+        if (option.m === 18)
+          await capture(".target", "hedef-uclu", mobile ? 100 : 230);
+      }
       await capture(".showcase > div:first-child", "madalyalar");
       await capture(".showcase > div:last-child", "antrenorler");
       for (const portrait of await page.locator(".portrait").all()) {
@@ -374,7 +491,17 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
       );
       await checkGrid();
       await expect(nodes.last()).toHaveCSS("opacity", "1");
+      const faq = page.locator(".faq button");
+      const opened = page.locator('.faq [aria-expanded="true"]');
+      await expect(opened).toHaveText([club.faq[0][0]]);
+      await capture(".faq", "sss", mobile ? 102 : 134);
+      await faq.nth(1).click();
+      await expect(opened).toHaveText([club.faq[1][0]]);
+      await expect(page.locator("#answer-0")).toHaveCSS("opacity", "0");
+      await faq.nth(1).click();
+      await expect(opened).toHaveCount(0);
       await capture(".closing", "kapanis", mobile ? 178 : 245);
+      if (mobile) await expect(page.locator(".mobile-bar")).toHaveCount(0);
       await expect(page.locator(".closing .btn")).toHaveAttribute(
         "href",
         "/iletisim#ders-formu",
@@ -385,16 +512,32 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
       );
     }
     if (route === "/programlar") {
+      await capture(
+        "section:has(.check) .section-heading",
+        "haftalik-program",
+        mobile ? 95 : 120,
+      );
       await button("Açık Hava").click();
       await expect(page.getByText("Cumartesi · 10.00")).toBeVisible();
+      if (mobile) {
+        await page.locator(".footnote").scrollIntoViewIfNeeded();
+        await expect(page.locator(".mobile-bar")).toHaveCount(0);
+        await expect(page.locator(".footnote")).toBeInViewport({ ratio: 1 });
+      }
     }
     if (route === "/galeri") {
-      await capture(".gallery", "galeri-grid");
+      await page.mouse.move(0, 0);
+      await capture(".gallery", "galeri-grid", mobile ? 80 : 110);
       await checkGrid();
+      await expect(button("Kupa töreni").locator("img")).toHaveCSS(
+        "object-position",
+        "50% 0%",
+      );
+      await page.keyboard.press("Tab");
       await button("İlk derste yay tutuşu").focus();
       await expect(page.locator(".photo-caption").first()).toHaveCSS(
         "opacity",
-        "1",
+        mobile ? "0" : "1",
       );
       await button("İlk derste yay tutuşu").press("Enter");
       await expect(button("Kapat")).toBeFocused();
@@ -455,9 +598,12 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
     }
     if (route === "/iletisim") {
       const form = page.locator("form");
+      await capture("form", "iletisim-form", mobile ? 82 : 110);
+      await expect(page.locator(".mobile-bar")).toHaveCount(0);
       expect(
         await form.evaluate((el) => (el as HTMLFormElement).checkValidity()),
       ).toBeFalsy();
+      if (mobile) await capture("form [value=send]", "iletisim-gonder", 560);
       await form.getByLabel(/Ad soyad/).fill("Örnek Veli");
       await form.getByLabel(/doğum yılı/).fill("2016");
       await button("Özeti Kopyala").click();
@@ -550,7 +696,22 @@ test("Azaltılmış harekette son kare ve CTA", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   await page.locator("#atis").scrollIntoViewIfNeeded();
-  await expect(page.locator(".values")).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: test.info().outputPath("sabit-isabet.png") });
+  await expect(page.locator(".shot:visible [data-score]")).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  await expect(page.locator(".shot:visible [data-trail]")).toHaveCSS(
+    "opacity",
+    "0",
+  );
+  await expect(page.locator(".guide")).toHaveCSS("opacity", "0");
+  for (const line of await page
+    .locator(".values h2, .values .grid > div")
+    .all()) {
+    await expect(line).toHaveCSS("opacity", "1");
+    await expect(line).toHaveCSS("transform", "none");
+  }
   const gallery = page.locator(
     "section:has(.journey) + section:has(.gallery.preview)",
   );

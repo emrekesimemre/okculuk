@@ -14,6 +14,14 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    {
+      name: "mobile390",
+      use: {
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
   webServer: {
     command: "npm run start -- -H 127.0.0.1 -p 3970",

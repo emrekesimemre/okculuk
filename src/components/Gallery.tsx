@@ -53,7 +53,12 @@ export function Gallery({ preview = false }: { preview?: boolean }) {
               modal.current?.showModal();
             }}
           >
-            <ClubMedia id={g.id} alt={g.title} />
+            <ClubMedia
+              priority={!preview && n === 0}
+              id={g.id}
+              alt={g.title}
+              objectPosition={g.objectPosition}
+            />
             <span className="photo-caption" aria-hidden>
               {g.title}
             </span>
@@ -117,7 +122,12 @@ export function Gallery({ preview = false }: { preview?: boolean }) {
                         ease: "easeOut",
                       }}
                     >
-                      <ClubMedia id={photo.id} alt={photo.title} priority />
+                      <ClubMedia
+                        id={photo.id}
+                        alt={photo.title}
+                        objectPosition={photo.objectPosition}
+                        priority
+                      />
                     </motion.div>
                   </AnimatePresence>
                 </div>

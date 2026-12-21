@@ -1,11 +1,13 @@
 "use client";
 import { copy } from "@/config/content";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   animate,
   AnimatePresence,
   motion,
   useReducedMotion,
+  useScroll,
+  useTransform,
 } from "framer-motion";
 import {
   Users,
@@ -44,8 +46,14 @@ export function Counter({ value }: { value: number }) {
 export function Hero() {
   const { tag, title, description, slides } = club.hero;
   const [i, set] = useState(0);
+  const hero = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: hero,
+    offset: ["end 250px", "end 150px"],
+  });
+  const hint = useTransform(scrollYProgress, [0, 1], [1, 0]);
   return (
-    <section className="hero wash">
+    <section className="hero wash" ref={hero}>
       <div className="wrap relative">
         <div className="hero-main">
           <div className="hero-frame">
@@ -136,9 +144,9 @@ export function Hero() {
           )}
         </div>
       </div>
-      <a href="#atis" className="scroll-hint">
+      <motion.a href="#atis" className="scroll-hint" style={{ opacity: hint }}>
         <Mouse size={19} /> Kaydır <ChevronDown size={15} />
-      </a>
+      </motion.a>
     </section>
   );
 }

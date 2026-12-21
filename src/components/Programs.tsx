@@ -236,7 +236,7 @@ export function TargetDistanceLab() {
                 aria-live="polite"
               >
                 <h3>{d.m} metre</h3>
-                <p>{d.text}</p>
+                <p>{mode ? d.tripleText : d.text}</p>
                 <div className="result">
                   <p>
                     <Users />

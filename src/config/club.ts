@@ -17,6 +17,13 @@ export const theme = {
   "--ink-muted": "#4E5C7C",
   "--target-red": "#D12026",
 };
+export type GalleryPhoto = {
+  id: string;
+  title: string;
+  category: string;
+  objectPosition?: string;
+};
+
 export type AnnouncementConfig = {
   mode: "evergreen" | "autoSeason" | "custom" | "off";
   evergreenText: string;
@@ -40,7 +47,7 @@ export const club = {
   demo: true,
   logo: "",
   url: "https://hedef70.example",
-  phone: "+90 500 000 00 00",
+  phone: "+90 507 117 47 84",
   mail: "merhaba@hedef70.example",
   address: "Örnek Spor Kampüsü, Okçuluk Salonu, B Blok",
   directions:

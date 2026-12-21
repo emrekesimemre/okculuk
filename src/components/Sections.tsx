@@ -1,5 +1,4 @@
 import { sections } from "@/config/content";
-import { ChevronDown } from "lucide-react";
 import { club } from "@/config/club";
 import { Counter } from "./Hero";
 import { Heading } from "./ui";
@@ -50,24 +49,6 @@ export function Achievements() {
             </motion.article>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-export function FAQ() {
-  return (
-    <section className="wrap pb-section split">
-      <Heading {...sections.faq} />
-      <div>
-        {club.faq.map(([q, a]) => (
-          <details key={q}>
-            <summary>
-              {q}
-              <ChevronDown size={18} />
-            </summary>
-            <p>{a}</p>
-          </details>
-        ))}
       </div>
     </section>
   );

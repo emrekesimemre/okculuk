@@ -38,7 +38,6 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 button,
-summary,
 select {
   cursor: pointer;
 }
@@ -46,8 +45,7 @@ button,
 a,
 input,
 select,
-textarea,
-summary {
+textarea {
   touch-action: manipulation;
 }
 :focus-visible {
@@ -271,7 +269,7 @@ header::before {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: color-mix(in srgb, var(--surface-card) 90%, transparent);
+  background: color-mix(in srgb, var(--surface-card) 97%, transparent);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
@@ -315,7 +313,16 @@ nav {
   font-size: 15px;
   font-weight: 600;
 }
-header a:not(.btn):hover,
+header a:focus:not(:focus-visible) {
+  outline: none;
+}
+header a:focus-visible {
+  outline: 2px solid var(--brand-bright);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+header nav a:hover,
+.drawer a:not(.btn):hover,
 header [aria-current] {
   color: var(--brand-bright);
   text-decoration: underline;
@@ -580,7 +587,8 @@ img {
 .scroll-hint {
   position: absolute;
   left: 50%;
-  bottom: 15px;
+  bottom: 5px;
+  min-height: 40px;
   transform: translateX(-50%);
   gap: 6px;
   font-size: 10px;
@@ -729,7 +737,7 @@ img {
 }
 .groups > div,
 .row,
-summary {
+.faq button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1096,12 +1104,14 @@ textarea {
     opacity 0.32s ease,
     transform 0.4s ease-out;
 }
-.gallery button:is(:hover, :focus-visible) img {
-  transform: scale(1.035);
-}
-.gallery button:is(:hover, :focus-visible) .photo-caption {
-  opacity: 1;
-  transform: none;
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .gallery button:is(:hover, :focus-visible) img {
+    transform: scale(1.035);
+  }
+  .gallery button:is(:hover, :focus-visible) .photo-caption {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (min-width: 931px) {
   .gallery:has(> button:nth-child(4)) {
@@ -1124,8 +1134,11 @@ textarea {
     grid-column: span 3;
     grid-row: span 4;
   }
-  .gallery:has(> button:nth-child(4)) button:nth-child(3) img {
-    object-position: 9% center;
+  .gallery:has(> button:nth-child(7):last-child) {
+    grid-template-rows: repeat(4, clamp(76px, 7.4vw, 110px)) repeat(
+        2,
+        clamp(86px, 8.6vw, 124px)
+      );
   }
   .gallery:has(> button:nth-child(4)):has(> button:nth-child(3n + 5):last-child)
     button:last-child {
@@ -1261,23 +1274,41 @@ textarea {
 .closing a:focus-visible {
   outline-color: var(--surface-card);
 }
-summary {
+.faq button {
+  width: 100%;
+  text-align: left;
   font-weight: 650;
   flex-wrap: nowrap;
   padding: 22px 0;
-  list-style: none;
 }
-summary::-webkit-details-marker {
-  display: none;
-}
-summary svg {
+.faq svg {
   flex-shrink: 0;
+  transition: transform 0.26s;
 }
-details[open] svg {
+.faq [aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
-details p {
-  padding: 16px 0;
+.faq div[aria-hidden] {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.28s ease,
+    opacity 0.24s ease;
+}
+.faq div[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.faq p {
+  overflow: hidden;
+  min-height: 0;
+}
+.faq p::before,
+.faq p::after {
+  content: "";
+  display: block;
+  height: 16px;
 }
 .detail {
   justify-content: flex-start;
@@ -1477,7 +1508,7 @@ footer {
     width: 89%;
   }
   .announcement {
-    min-height: 30px;
+    min-height: 40px;
     font-size: 11px;
     gap: 6px;
   }
@@ -1499,7 +1530,7 @@ footer {
   }
   header .btn {
     font-size: 12px;
-    min-height: 36px;
+    min-height: 40px;
     padding: 0 11px;
     gap: 5px;
     margin-right: 6px;
@@ -1509,14 +1540,29 @@ footer {
   }
   .burger {
     justify-content: end;
-    width: 36px;
+    width: 42px;
+  }
+  .drawer a,
+  footer a:not(.brand),
+  .panel small a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .detail,
+  .check,
+  .tabs button {
+    min-height: 42px;
   }
   .range {
+    display: flex;
+    background: var(--surface-card);
     position: relative;
     inset: auto;
     transform: none;
     width: 100%;
-    height: 19px;
+    height: 21px;
     flex-direction: row;
     font-size: 10px;
     padding: 0 5.5% 8px;
@@ -1528,7 +1574,7 @@ footer {
   }
   .range::before,
   .range > div {
-    top: 15px;
+    top: 16px;
     left: 8%;
     width: 84%;
     height: 1px;
@@ -1539,8 +1585,11 @@ footer {
     height: 9px;
   }
   html {
-    scroll-padding-top: 92px;
-    scroll-padding-bottom: 80px;
+    scroll-padding-top: calc(var(--head) + 8px);
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  html:has(header .range) {
+    scroll-padding-top: calc(var(--head) + 26px);
   }
   .mobile-bar {
     position: fixed;
@@ -1647,13 +1696,13 @@ footer {
   }
   .slides {
     position: absolute;
-    top: min(calc(53.94vw - 30px), 290px);
+    top: min(calc(53.94vw - 34px), 286px);
     right: 12px;
     gap: 6px;
   }
   .slides .circle {
-    width: 36px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
     background: var(--surface-card);
   }
   .stats {
@@ -1679,18 +1728,18 @@ footer {
     display: none;
   }
 
-  .scroll-hint {
-    bottom: 16px;
-  }
   .narrow {
     display: block;
+    width: 106%;
+    margin-inline: -3%;
     max-height: 28svh;
   }
   .flight {
     height: 168svh;
   }
   .flight > .sticky {
-    padding: clamp(84px, 15svh, 134px) 0 60px;
+    padding: clamp(88px, 13svh, 134px) 0
+      calc(64px + env(safe-area-inset-bottom));
     height: 100svh;
   }
   .flight .wrap > .relative {
@@ -1728,6 +1777,12 @@ footer {
   .section-heading {
     margin-bottom: 24px;
   }
+  .target {
+    padding: 10px;
+  }
+  .target svg {
+    width: min(100%, 28svh);
+  }
   .tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1753,10 +1808,6 @@ footer {
   .gallery .expand svg {
     width: 15px;
   }
-  .gallery .photo-caption {
-    padding: 55px 12px 12px;
-    font-size: 13px;
-  }
   .light-overlay {
     padding: 12px;
   }
@@ -1769,8 +1820,8 @@ footer {
     right: 14px;
   }
   .light-panel .circle {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
   }
   .light-controls p {
     font-size: 13px;
@@ -1823,12 +1874,6 @@ footer {
     flex-wrap: wrap;
     gap: 16px;
     font-size: 14px;
-  }
-}
-@media (hover: none) {
-  .gallery .photo-caption {
-    opacity: 1;
-    transform: none;
   }
 }
 @media (max-width: 560px) {

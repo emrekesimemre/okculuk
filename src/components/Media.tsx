@@ -8,10 +8,12 @@ export function ClubMedia({
   id,
   alt,
   priority = false,
+  objectPosition,
 }: {
   id: string;
   alt: string;
   priority?: boolean;
+  objectPosition?: string;
 }) {
   const files = useContext(MediaIndex);
   const file = [
@@ -25,6 +27,7 @@ export function ClubMedia({
       unoptimized
       fill
       className="object-cover"
+      style={{ objectPosition }}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       alt={alt}
