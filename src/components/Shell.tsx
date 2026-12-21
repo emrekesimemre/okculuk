@@ -11,11 +11,12 @@ import {
   useMotionValueEvent,
 } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Menu, MessageCircle, Megaphone, X } from "lucide-react";
+import { Menu, MessageCircle, X } from "lucide-react";
 import { club, nav, pages, whatsapp } from "@/config/club";
 import { distances } from "@/config/programs";
 import { Brand, CTA } from "./ui";
 import { MediaIndex } from "./Media";
+import { AnnouncementBar } from "./AnnouncementBar";
 function RangeProgress() {
   const { scrollYProgress: p } = useScroll();
   const x = useTransform(p, [0, 1], ["0%", "100%"]);
@@ -53,13 +54,7 @@ function SiteHeader() {
   ));
   return (
     <>
-      {club.announcement.enabled && (
-        <Link className="announcement" href={club.announcement.url}>
-          <Megaphone size={16} />
-          {club.announcement.text}
-          <ArrowUpRight size={15} />
-        </Link>
-      )}
+      <AnnouncementBar config={club.announcement} />
       <header>
         <div className="wrap flex items-center justify-between">
           <Brand />

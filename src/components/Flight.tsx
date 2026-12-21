@@ -124,6 +124,12 @@ function Arrow({ p }: { p: MotionValue<number> }) {
       </motion.g>
       <path
         d="M-192 0 H-12"
+        stroke="var(--surface-card)"
+        strokeWidth="4.2"
+        opacity=".76"
+      />
+      <path
+        d="M-192 0 H-12"
         stroke="var(--ink)"
         strokeWidth="2.8"
         strokeLinecap="round"
@@ -157,7 +163,7 @@ function Shot({
   ripple: MotionValue<number>;
 }) {
   const [width, height, bowX, center, r, scale] = mobile
-    ? [380, 176, 84, 310, 54, 0.44]
+    ? [380, 176, 84, 310, 56, 0.46]
     : [1120, 386, 211, 929, 130, 1];
   const start = bowX + scale * (length - brace);
   const drawn = start - scale * pull;
@@ -195,6 +201,7 @@ function Shot({
           </g>
           <motion.g style={{ x: impact }}>
             <motion.circle
+              data-ripple=""
               r={r}
               fill="none"
               stroke="var(--marker)"

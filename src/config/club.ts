@@ -13,6 +13,21 @@ export const theme = {
   "--ink-muted": "#4E5C7C",
   "--target-red": "#D12026",
 };
+export type AnnouncementConfig = {
+  mode: "evergreen" | "autoSeason" | "custom" | "off";
+  evergreenText: string;
+  customText: string;
+  url: string;
+};
+
+export function seasonAnnouncement(date: Date) {
+  const month = date.getMonth();
+  const seasons = ["Kış", "İlkbahar", "Yaz", "Sonbahar"];
+  const season = seasons[Math.floor(((month + 1) % 12) / 3)];
+  const year = date.getFullYear() + (month === 11 ? 1 : 0);
+  return `${year} ${season} Dönemi Yeni Kayıtları Açık`;
+}
+
 export const club = {
   name: "Hedef 70 Okçuluk",
   wordmark: "Hedef",
@@ -37,10 +52,11 @@ export const club = {
     ["Cumartesi – Pazar", "09.00 – 18.00"],
   ],
   announcement: {
-    enabled: true,
-    text: "2027 Kış Dönemi Yeni Kayıtları Açık",
+    mode: "evergreen",
+    evergreenText: "Yeni Dönem Kayıtları Açık · Ücretsiz Deneme Dersi",
+    customText: "",
     url: "/iletisim",
-  },
+  } satisfies AnnouncementConfig,
   trial: "Ücretsiz Deneme Dersi",
   greeting: "Merhaba, ücretsiz deneme dersi için bilgi almak istiyorum.",
   hero: {

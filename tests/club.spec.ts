@@ -1,5 +1,49 @@
 import { test, expect } from "@playwright/test";
 import axe from "axe-core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AnnouncementBar } from "../src/components/AnnouncementBar";
+import {
+  club,
+  seasonAnnouncement,
+  type AnnouncementConfig,
+} from "../src/config/club";
+
+test("Duyuru modları ve dönem sınırları", () => {
+  const render = (mode: AnnouncementConfig["mode"], customText = "") =>
+    renderToStaticMarkup(
+      createElement(AnnouncementBar, {
+        config: { ...club.announcement, mode, customText },
+      }),
+    );
+  expect(render("off")).toBe("");
+  expect(render("custom", "  ")).toBe("");
+  expect(render("custom", "Deneme günü")).toContain("Deneme günü");
+  expect(render("evergreen")).toContain(club.announcement.evergreenText);
+  expect(render("autoSeason")).toContain('aria-hidden="true"');
+  const seasons = [
+    "Kış",
+    "Kış",
+    "İlkbahar",
+    "İlkbahar",
+    "İlkbahar",
+    "Yaz",
+    "Yaz",
+    "Yaz",
+    "Sonbahar",
+    "Sonbahar",
+    "Sonbahar",
+    "Kış",
+  ];
+  seasons.forEach((season, month) => {
+    expect(seasonAnnouncement(new Date(2031, month, 1))).toBe(
+      `${month === 11 ? 2032 : 2031} ${season} Dönemi Yeni Kayıtları Açık`,
+    );
+  });
+  expect(seasonAnnouncement(new Date(2031, 11, 31, 23, 59))).toBe(
+    seasonAnnouncement(new Date(2032, 0, 1)),
+  );
+});
 
 test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => {
   const errors: string[] = [];
@@ -108,7 +152,33 @@ test("Rotalar, atış, grup bulucu ve etkileşimler", async ({ page }, info) => 
               ),
             progress,
           );
-        await page.waitForTimeout(1150);
+        if (progress === 1) {
+          const peaks = await page
+            .locator(".shot:visible")
+            .evaluate(async (svg) => {
+              const center =
+                svg.querySelector<SVGGraphicsElement>("[data-center]")!;
+              const ripple = svg.querySelector("[data-ripple]")!;
+              const x = () => center.getScreenCTM()!.e;
+              const xStart = x();
+              let opacity = 0,
+                travel = 0;
+              const until = performance.now() + 1150;
+              while (performance.now() < until) {
+                await new Promise(requestAnimationFrame);
+                opacity = Math.max(
+                  opacity,
+                  Number(getComputedStyle(ripple).opacity),
+                );
+                travel = Math.max(travel, Math.abs(x() - xStart));
+              }
+              return { opacity, travel };
+            });
+          console.log("İsabet", peaks);
+          expect.soft(peaks.opacity).toBeGreaterThan(0.2);
+          expect.soft(peaks.travel).toBeGreaterThan(0.1);
+          expect.soft(peaks.travel).toBeLessThan(8);
+        } else await page.waitForTimeout(1150);
         await screen(name);
         const geometry = await page.locator(".shot:visible").evaluate((svg) => {
           const point = (selector: string) => {
@@ -288,6 +358,10 @@ test("Açık tema metin kontrastı", async ({ page }) => {
       details: ratio(".values p"),
       range: ratio(".range span"),
       nav: ratio("header nav a"),
+      logo: ratio(
+        "header .brand b",
+        surface("--surface-card").map((c) => c * 0.9),
+      ),
     };
   });
   console.log("Kontrast", ratios);
@@ -306,9 +380,16 @@ test("Azaltılmış harekette son kare ve CTA", async ({ page }) => {
   await gallery.evaluate((el) =>
     window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.4),
   );
-  await gallery.locator(".preview img").evaluateAll(async (images) => {
-    await Promise.all(images.map((img) => (img as HTMLImageElement).decode()));
-  });
+  await expect
+    .poll(() =>
+      gallery.locator(".preview img").evaluateAll((images) =>
+        images.every((node) => {
+          const image = node as HTMLImageElement;
+          return image.complete && image.naturalWidth > 0;
+        }),
+      ),
+    )
+    .toBe(true);
   await page.screenshot({
     path: test.info().outputPath("yolculuk-galeri.png"),
   });

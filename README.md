@@ -21,6 +21,17 @@ npm run dev
 
 Tarayıcıda [localhost:3000](http://localhost:3000) adresini açın. Form için sunucu, API anahtarı veya veritabanı gerekmez. Inter ve Barlow Condensed yazı tipleri Türkçe karakterleri kapsayan Fontsource paketleriyle yerel sunulur.
 
+## Üst duyuru şeridi
+
+`src/config/club.ts` içindeki `club.announcement.mode` görünümü, `url` ise bağlantı hedefini belirler.
+
+| Mod | Görünüm |
+| --- | --- |
+| `evergreen` | Varsayılan olarak yıl ve mevsim içermeyen `evergreenText` gösterilir. |
+| `autoSeason` | Tarayıcının yerel tarihine göre dönem seçilir. Aralık ayında bir sonraki yılın kış dönemi başlar. |
+| `custom` | `customText` gösterilir. Boş bırakılırsa şerit gizlenir. |
+| `off` | Şerit tamamen kaldırılır. |
+
 ## Yeni kulübe 15 dakikada nasıl uyarlanır?
 
 - [ ] **0–3 dk · Kimlik.** `src/config/club.ts` içindeki kulüp adını, amblem metnini, alt başlığı, üst kayıt şeridini ve giriş metnini değiştirin. Özel amblem için `public/images/logo.svg` ekleyip `club.logo` değerini `/images/logo.svg` yapın. Tarayıcı simgesini `src/app/icon.svg` dosyasında yenileyin.

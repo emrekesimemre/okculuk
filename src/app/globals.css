@@ -240,12 +240,19 @@ footer.dark {
 }
 .announcement {
   display: flex;
-  height: 34px;
+  min-height: 34px;
+  text-align: center;
+  padding: 4px 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   font-size: 13px;
   gap: 10px;
   background: var(--surface-soft);
   color: var(--brand-primary);
   font-weight: 650;
+}
+.announcement svg {
+  flex-shrink: 0;
 }
 .announcement svg:first-child {
   color: var(--brand-bright);
@@ -287,7 +294,9 @@ header > .wrap {
   margin-top: 7px;
   padding-left: 2px;
 }
-header .brand b,
+header .brand b {
+  color: var(--brand-primary);
+}
 .hero em,
 .stats svg,
 .journey b {
@@ -408,13 +417,13 @@ img {
   justify-content: space-between;
   flex: 1;
   gap: 3%;
-  padding-block: clamp(52px, 6vh, 84px);
+  padding-block: clamp(42px, 5.5svh, 84px);
 }
 .hero-frame {
   order: 2;
   isolation: isolate;
   position: relative;
-  width: min(45%, 60svh);
+  width: min(45%, 57svh);
   min-width: 39%;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -1087,7 +1096,7 @@ footer {
     width: 89%;
   }
   .announcement {
-    height: 30px;
+    min-height: 30px;
     font-size: 11px;
     gap: 6px;
   }
@@ -1253,7 +1262,7 @@ footer {
     display: none;
   }
   .hero-bottom {
-    padding: 22px 0 32px;
+    padding: 22px 0 60px;
   }
   .slides {
     position: absolute;
@@ -1288,9 +1297,7 @@ footer {
   .wide {
     display: none;
   }
-  .hero-bottom {
-    padding-bottom: 60px;
-  }
+
   .scroll-hint {
     bottom: 16px;
   }
@@ -1302,13 +1309,14 @@ footer {
     height: 168svh;
   }
   .flight > .sticky {
-    padding: 84px 0 60px;
-    height: min(100svh, 760px);
+    padding: clamp(84px, 15svh, 134px) 0 60px;
+    height: 100svh;
   }
   .flight .wrap > .relative {
     margin-top: 30px;
   }
   .guide {
+    padding-top: 12px;
     font-size: 11px;
   }
   .values h2 {
@@ -1408,11 +1416,15 @@ footer {
   }
 }
 @media (max-height: 690px) {
+  .flight > .sticky {
+    padding-top: var(--head);
+  }
   .shot {
-    max-height: 39svh;
+    max-height: 34svh;
   }
   .values > .grid {
     margin-top: 12px;
+    gap: 10px;
   }
 }
 @media (max-height: 520px) {
@@ -1421,6 +1433,11 @@ footer {
   }
   .values h2 {
     font-size: 27px;
+  }
+  .flight > .sticky {
+    height: auto;
+    min-height: 100svh;
+    padding-top: 90px;
   }
   .values p {
     display: none;
